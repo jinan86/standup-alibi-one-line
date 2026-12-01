@@ -1,46 +1,62 @@
 #!/usr/bin/env python3
-"""Standup Alibi Sprint — make.fun entry.
+"""Standup Alibi Sprint — one-line excuse for missing standup.
 
-Writes one single-sentence, funny excuse for missing the morning
-standup to /output/entry.txt (harness program/v1).
+Builds a single funny sentence out of four short fragments and writes
+it to <output_dir>/entry.txt (default /output, overridable via the
+OUTPUT_DIR environment variable).
 
-Python standard library only. No network, no external dependencies.
-The output directory can be overridden with the OUTPUT_DIR
-environment variable (default: /output).
+Standard library only; no network access, no arguments needed.
 """
 
 import os
 import sys
 
-LINE = (
-    "I missed standup because my neighbour's parrot learned my Slack ping "
-    "and kept unmuting itself while I negotiated with a bird that outranks "
-    "me now."
+# The alibi, split into fragments so each beat of the joke is visible
+# and editable on its own. Joined with single spaces; the final fragment
+# carries the only full stop, so the result is exactly one sentence.
+FRAGMENTS = (
+    "I missed standup because",  # setup: the missed meeting
+    "my neighbour's parrot",  # culprit: an animal, not the speaker
+    "learned my Slack ping and kept unmuting itself",  # the mischief
+    "while I negotiated with a bird that outranks me now.",  # punchline
 )
 
 MAX_CHARS = 180
 
 
-def validate(line: str) -> None:
-    """Check the gate: UTF-8, 1-180 chars, one sentence, not blank."""
-    if not line or not line.strip():
+def build_sentence() -> str:
+    """Assemble the entry sentence from its fragments."""
+    return " ".join(FRAGMENTS)
+
+
+def check(sentence: str) -> None:
+    """Enforce the competition gate: 1-180 chars, one line, one sentence."""
+    if not sentence.strip():
         raise ValueError("entry must not be blank")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"entry is {len(line)} chars, over the {MAX_CHARS} limit")
-    if "\n" in line or "\r" in line:
+    if len(sentence) > MAX_CHARS:
+        raise ValueError(
+            f"entry is {len(sentence)} chars, over the {MAX_CHARS} limit"
+        )
+    if "\n" in sentence or "\r" in sentence:
         raise ValueError("entry must be a single line")
-    if line.count(".") != 1 or not line.endswith("."):
+    if sentence.count(".") != 1 or not sentence.endswith("."):
         raise ValueError("entry must be exactly one sentence")
 
 
 def main() -> int:
-    validate(LINE)
+    sentence = build_sentence()
+    check(sentence)
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE + "\n")
-    print(f"wrote {len(LINE)} chars to {path}")
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+        path = os.path.join(out_dir, "entry.txt")
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(sentence + "\n")
+    except OSError as exc:
+        # Fail loudly instead of silently producing no entry file.
+        print(f"error: could not write entry to {out_dir}: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote {len(sentence)} chars to {path}")
     return 0
 
 
